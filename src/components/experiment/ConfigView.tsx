@@ -25,6 +25,14 @@ const ConfigView: React.FC = () => {
     "general" | "images" | "instructions" | "parameters" | "questionnaire"
   >("general");
 
+  // Local state for raw string inputs to allow commas/spaces while typing
+  const [intervalRaw, setIntervalRaw] = useState(
+    settings.intervalValues.join(", "),
+  );
+  const [photosRaw, setPhotosRaw] = useState(
+    settings.photosToQuestionary.join(", "),
+  );
+
   const handleSave = () => {
     updateSettings(localSettings);
     alert("Configurações salvas com sucesso!");
@@ -38,12 +46,32 @@ const ConfigView: React.FC = () => {
       )
     ) {
       resetSettings();
-      setLocalSettings(settings); // This might need a useEffect to sync properly if resetSettings is async
+      setLocalSettings(settings);
+      setIntervalRaw(settings.intervalValues.join(", "));
+      setPhotosRaw(settings.photosToQuestionary.join(", "));
     }
   };
 
   const updateField = (field: keyof ExperimentSettings, value: any) => {
     setLocalSettings((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleIntervalChange = (val: string) => {
+    setIntervalRaw(val);
+    const parsed = val
+      .split(",")
+      .map((v) => parseInt(v.trim()))
+      .filter((v) => !isNaN(v));
+    updateField("intervalValues", parsed);
+  };
+
+  const handlePhotosChange = (val: string) => {
+    setPhotosRaw(val);
+    const parsed = val
+      .split(",")
+      .map((v) => parseInt(v.trim()))
+      .filter((v) => !isNaN(v));
+    updateField("photosToQuestionary", parsed);
   };
 
   const TabButton = ({
@@ -232,14 +260,8 @@ const ConfigView: React.FC = () => {
               <input
                 type="text"
                 placeholder="Ex: 1, 2, 4, 8, 16"
-                value={localSettings.intervalValues.join(", ")}
-                onChange={(e) => {
-                  const vals = e.target.value
-                    .split(",")
-                    .map((v) => parseInt(v.trim()))
-                    .filter((v) => !isNaN(v));
-                  updateField("intervalValues", vals);
-                }}
+                value={intervalRaw}
+                onChange={(e) => handleIntervalChange(e.target.value)}
               />
             </div>
 
@@ -250,14 +272,8 @@ const ConfigView: React.FC = () => {
               <input
                 type="text"
                 placeholder="Ex: 0, 4, 9"
-                value={localSettings.photosToQuestionary.join(", ")}
-                onChange={(e) => {
-                  const vals = e.target.value
-                    .split(",")
-                    .map((v) => parseInt(v.trim()))
-                    .filter((v) => !isNaN(v));
-                  updateField("photosToQuestionary", vals);
-                }}
+                value={photosRaw}
+                onChange={(e) => handlePhotosChange(e.target.value)}
               />
               <p className="mt-2 text-xs text-gray-500 italic">
                 0 é a foto mais preferida, 1 a segunda, etc.
