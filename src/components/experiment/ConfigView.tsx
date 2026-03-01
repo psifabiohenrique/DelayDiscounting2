@@ -1,0 +1,340 @@
+"use client";
+
+import React, { useState } from "react";
+import { useExperiment } from "@/context/ExperimentContext";
+import { ExperimentSettings } from "@/types";
+import ImageManager from "./ImageManager";
+import {
+  Settings,
+  Image as ImageIcon,
+  FileText,
+  Sliders,
+  HelpCircle,
+  Save,
+  RotateCcw,
+  ArrowLeft,
+} from "lucide-react";
+
+const ConfigView: React.FC = () => {
+  const { settings, updateSettings, resetSettings, navigateTo } =
+    useExperiment();
+  const [localSettings, setLocalSettings] = useState<ExperimentSettings>({
+    ...settings,
+  });
+  const [activeTab, setActiveTab] = useState<
+    "general" | "images" | "instructions" | "parameters" | "questionnaire"
+  >("general");
+
+  const handleSave = () => {
+    updateSettings(localSettings);
+    alert("Configurações salvas com sucesso!");
+    navigateTo("HOME");
+  };
+
+  const handleReset = () => {
+    if (
+      confirm(
+        "Tem certeza que deseja restaurar as configurações padrão? Isso NÃO removerá suas imagens.",
+      )
+    ) {
+      resetSettings();
+      setLocalSettings(settings); // This might need a useEffect to sync properly if resetSettings is async
+    }
+  };
+
+  const updateField = (field: keyof ExperimentSettings, value: any) => {
+    setLocalSettings((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const TabButton = ({
+    id,
+    label,
+    icon: Icon,
+  }: {
+    id: typeof activeTab;
+    label: string;
+    icon: any;
+  }) => (
+    <button
+      onClick={() => setActiveTab(id)}
+      className={`flex items-center gap-3 px-6 py-4 border-b-2 transition-all ${
+        activeTab === id
+          ? "border-primary text-primary bg-primary/5"
+          : "border-transparent text-gray-500 hover:text-gray-300 hover:bg-gray-800/30"
+      }`}
+    >
+      <Icon size={18} />
+      <span className="font-bold uppercase tracking-widest text-[10px] sm:text-xs">
+        {label}
+      </span>
+    </button>
+  );
+
+  return (
+    <div className="premium-card w-full max-w-5xl animate-fade-in shadow-2xl overflow-hidden flex flex-col min-h-[80vh]">
+      {/* Header */}
+      <div className="flex items-center justify-between p-6 border-b border-gray-800 bg-gray-900/50">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigateTo("HOME")}
+            className="p-2 hover:bg-gray-800 rounded-full transition-colors text-gray-400 hover:text-white"
+          >
+            <ArrowLeft size={24} />
+          </button>
+          <h2 className="text-2xl font-bold flex items-center gap-2">
+            <Settings className="text-primary" />
+            Configurações do Pesquisador
+          </h2>
+        </div>
+        <div className="flex gap-3">
+          <button
+            onClick={handleReset}
+            className="btn btn-secondary flex gap-2 text-sm bg-transparent border-gray-700"
+          >
+            <RotateCcw size={16} />
+            Resetar
+          </button>
+          <button onClick={handleSave} className="btn btn-primary flex gap-2">
+            <Save size={18} />
+            Salvar
+          </button>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex overflow-x-auto bg-gray-900/20 scrollbar-hide border-b border-gray-800">
+        <TabButton id="general" label="Geral" icon={Settings} />
+        <TabButton id="images" label="Estímulos" icon={ImageIcon} />
+        <TabButton id="instructions" label="Instruções" icon={FileText} />
+        <TabButton id="parameters" label="Parâmetros" icon={Sliders} />
+        <TabButton id="questionnaire" label="Questionário" icon={HelpCircle} />
+      </div>
+
+      {/* Content */}
+      <div className="flex-grow overflow-y-auto p-8 custom-scrollbar">
+        {activeTab === "general" && (
+          <div className="space-y-8 animate-fade-in max-w-2xl">
+            <div className="grid grid-cols-1 gap-6">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                  Tempo de Espera dos Botões (Segundos)
+                </label>
+                <input
+                  type="number"
+                  value={localSettings.buttonCanPressTime}
+                  onChange={(e) =>
+                    updateField("buttonCanPressTime", parseInt(e.target.value))
+                  }
+                  className="max-w-[200px]"
+                />
+                <p className="mt-2 text-xs text-gray-500 italic">
+                  Define o tempo mínimo de leitura antes que os botões de
+                  avançar fiquem ativos.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "images" && (
+          <div className="animate-fade-in">
+            <div className="mb-6">
+              <h3 className="text-xl font-bold mb-2">
+                Gerenciador de Estímulos
+              </h3>
+              <p className="text-gray-400 text-sm">
+                Carregue as fotos que serão apresentadas ao participante. As
+                imagens ficam salvas localmente no navegador.
+              </p>
+            </div>
+            <ImageManager
+              images={localSettings.availableImages}
+              onChange={(imgs) => updateField("availableImages", imgs)}
+            />
+          </div>
+        )}
+
+        {activeTab === "instructions" && (
+          <div className="space-y-8 animate-fade-in">
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Instrução Inicial (Boas-vindas)
+              </label>
+              <textarea
+                rows={6}
+                value={localSettings.firstInstruction}
+                onChange={(e) =>
+                  updateField("firstInstruction", e.target.value)
+                }
+                className="font-serif italic"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Instrução de Seleção de Fotos
+              </label>
+              <textarea
+                rows={3}
+                value={localSettings.selectPhotosInstruction}
+                onChange={(e) =>
+                  updateField("selectPhotosInstruction", e.target.value)
+                }
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Instrução de Ranqueamento
+              </label>
+              <textarea
+                rows={3}
+                value={localSettings.ratePhotosInstruction}
+                onChange={(e) =>
+                  updateField("ratePhotosInstruction", e.target.value)
+                }
+              />
+            </div>
+          </div>
+        )}
+
+        {activeTab === "parameters" && (
+          <div className="space-y-8 animate-fade-in max-w-2xl">
+            <div className="grid grid-cols-2 gap-8">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                  Total de Fotos Exibidas
+                </label>
+                <input
+                  type="number"
+                  value={localSettings.totalPhotosNumber}
+                  onChange={(e) =>
+                    updateField("totalPhotosNumber", parseInt(e.target.value))
+                  }
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                  Fotos para Selecionar
+                </label>
+                <input
+                  type="number"
+                  value={localSettings.selectPhotosNumber}
+                  onChange={(e) =>
+                    updateField("selectPhotosNumber", parseInt(e.target.value))
+                  }
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Valores de Intervalo (Atrasos - CSV)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: 1, 2, 4, 8, 16"
+                value={localSettings.intervalValues.join(", ")}
+                onChange={(e) => {
+                  const vals = e.target.value
+                    .split(",")
+                    .map((v) => parseInt(v.trim()))
+                    .filter((v) => !isNaN(v));
+                  updateField("intervalValues", vals);
+                }}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Índices das Fotos no Questionário (CSV)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: 0, 4, 9"
+                value={localSettings.photosToQuestionary.join(", ")}
+                onChange={(e) => {
+                  const vals = e.target.value
+                    .split(",")
+                    .map((v) => parseInt(v.trim()))
+                    .filter((v) => !isNaN(v));
+                  updateField("photosToQuestionary", vals);
+                }}
+              />
+              <p className="mt-2 text-xs text-gray-500 italic">
+                0 é a foto mais preferida, 1 a segunda, etc.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-4 bg-gray-900/50 p-4 rounded-xl border border-gray-800">
+              <input
+                type="checkbox"
+                id="aba-format"
+                checked={localSettings.abaFormat}
+                onChange={(e) => updateField("abaFormat", e.target.checked)}
+                className="w-6 h-6"
+              />
+              <label
+                htmlFor="aba-format"
+                className="cursor-pointer text-gray-300 font-bold"
+              >
+                Usar Formato ABA (3 Rounds)
+              </label>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "questionnaire" && (
+          <div className="space-y-8 animate-fade-in">
+            <div className="grid grid-cols-2 gap-8">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                  Rótulo Esquerdo (Mínimo)
+                </label>
+                <input
+                  type="text"
+                  value={localSettings.minChoice}
+                  onChange={(e) => updateField("minChoice", e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                  Rótulo Direito (Máximo)
+                </label>
+                <input
+                  type="text"
+                  value={localSettings.maxChoice}
+                  onChange={(e) => updateField("maxChoice", e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Texto de Destaque (use {"{valor}"} para o atraso)
+              </label>
+              <input
+                type="text"
+                value={localSettings.questionHighlight}
+                onChange={(e) =>
+                  updateField("questionHighlight", e.target.value)
+                }
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Mensagem de Agradecimento Final
+              </label>
+              <textarea
+                rows={2}
+                value={localSettings.thanksMessage}
+                onChange={(e) => updateField("thanksMessage", e.target.value)}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default ConfigView;
