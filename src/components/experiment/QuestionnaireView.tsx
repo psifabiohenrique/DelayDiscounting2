@@ -106,12 +106,6 @@ const QuestionnaireView: React.FC = () => {
               <p className="text-gray-600 italic">Sem imagem</p>
             )}
           </div>
-          <div className="text-center p-3 bg-gray-800/50 rounded-xl border border-gray-700">
-            <span className="text-xs text-secondary font-bold uppercase tracking-widest block mb-1">
-              Reforçador Atual
-            </span>
-            <h3 className="text-lg font-bold">{currentPhoto?.name || "---"}</h3>
-          </div>
           <div className="flex justify-between text-xs font-medium text-gray-500 px-1">
             <span>
               Progresso: {progressCurrent}/{progressTotal}
@@ -126,11 +120,6 @@ const QuestionnaireView: React.FC = () => {
         <div className="md:w-2/3 flex flex-col justify-between">
           <div>
             <div className="flex items-center gap-3 mb-6">
-              <span
-                className={`px-3 py-1 rounded-full text-xs font-black tracking-widest ${state.isSecondQuestionary ? "bg-accent text-white" : "bg-primary text-slate-900"}`}
-              >
-                CONDIÇÃO {currentCondition}
-              </span>
               <h2 className="text-2xl font-bold text-white leading-tight">
                 {formattedHighlight}
               </h2>
