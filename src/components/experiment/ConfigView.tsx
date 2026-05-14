@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useExperiment } from "@/context/ExperimentContext";
-import { ExperimentSettings } from "@/types";
+import { ExperimentSettings, ExperimentCondition } from "@/types";
 import ImageManager from "./ImageManager";
 import {
   Settings,
@@ -13,6 +13,12 @@ import {
   Save,
   RotateCcw,
   ArrowLeft,
+  Plus,
+  Trash2,
+  ChevronDown,
+  ChevronUp,
+  Layers,
+  ArrowRight,
 } from "lucide-react";
 
 const ConfigView: React.FC = () => {
@@ -20,17 +26,32 @@ const ConfigView: React.FC = () => {
     useExperiment();
   const [localSettings, setLocalSettings] = useState<ExperimentSettings>({
     ...settings,
+    conditions: settings.conditions.map((c) => ({ ...c })),
   });
   const [activeTab, setActiveTab] = useState<
-    "general" | "images" | "instructions" | "parameters" | "questionnaire"
+    "general" | "images" | "instructions" | "parameters" | "conditions"
   >("general");
 
-  // Local state for raw string inputs to allow commas/spaces while typing
-  const [intervalRaw, setIntervalRaw] = useState(
-    settings.intervalValues.join(", "),
-  );
+  // Local state for raw string inputs
   const [photosRaw, setPhotosRaw] = useState(
     settings.photosToQuestionary.join(", "),
+  );
+  const [conditionOrderRaw, setConditionOrderRaw] = useState(
+    settings.conditionOrder.join(", "),
+  );
+
+  // Track which condition card is expanded
+  const [expandedCondition, setExpandedCondition] = useState<number | null>(0);
+
+  // Local raw state for interval inputs per condition
+  const [intervalRaws, setIntervalRaws] = useState<Record<number, string>>(
+    () => {
+      const map: Record<number, string> = {};
+      settings.conditions.forEach((c, i) => {
+        map[i] = c.intervalValues.join(", ");
+      });
+      return map;
+    },
   );
 
   const handleSave = () => {
@@ -47,22 +68,18 @@ const ConfigView: React.FC = () => {
     ) {
       resetSettings();
       setLocalSettings(settings);
-      setIntervalRaw(settings.intervalValues.join(", "));
       setPhotosRaw(settings.photosToQuestionary.join(", "));
+      setConditionOrderRaw(settings.conditionOrder.join(", "));
+      const map: Record<number, string> = {};
+      settings.conditions.forEach((c, i) => {
+        map[i] = c.intervalValues.join(", ");
+      });
+      setIntervalRaws(map);
     }
   };
 
   const updateField = (field: keyof ExperimentSettings, value: any) => {
     setLocalSettings((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleIntervalChange = (val: string) => {
-    setIntervalRaw(val);
-    const parsed = val
-      .split(",")
-      .map((v) => parseInt(v.trim()))
-      .filter((v) => !isNaN(v));
-    updateField("intervalValues", parsed);
   };
 
   const handlePhotosChange = (val: string) => {
@@ -73,6 +90,101 @@ const ConfigView: React.FC = () => {
       .filter((v) => !isNaN(v));
     updateField("photosToQuestionary", parsed);
   };
+
+  const handleConditionOrderChange = (val: string) => {
+    setConditionOrderRaw(val);
+    const parsed = val
+      .split(",")
+      .map((v) => parseInt(v.trim()))
+      .filter((v) => !isNaN(v));
+    updateField("conditionOrder", parsed);
+  };
+
+  // --- Condition management ---
+  const updateCondition = (
+    index: number,
+    field: keyof ExperimentCondition,
+    value: any,
+  ) => {
+    setLocalSettings((prev) => {
+      const newConditions = prev.conditions.map((c, i) =>
+        i === index ? { ...c, [field]: value } : c,
+      );
+      return { ...prev, conditions: newConditions };
+    });
+  };
+
+  const handleConditionIntervalChange = (index: number, val: string) => {
+    setIntervalRaws((prev) => ({ ...prev, [index]: val }));
+    const parsed = val
+      .split(",")
+      .map((v) => parseInt(v.trim()))
+      .filter((v) => !isNaN(v));
+    updateCondition(index, "intervalValues", parsed);
+  };
+
+  const addCondition = () => {
+    const newIndex = localSettings.conditions.length;
+    const newCondition: ExperimentCondition = {
+      id: `cond-${Date.now()}`,
+      label: `Condição ${String.fromCharCode(65 + newIndex)}`,
+      instruction: "Instrução para esta condição",
+      questionHighlight: "Escolha para receber em {valor}",
+      minChoice: "Escolha mínima",
+      maxChoice: "Escolha máxima",
+      intervalValues: [1, 2, 4, 8, 16],
+    };
+    const newConditions = [...localSettings.conditions, newCondition];
+    updateField("conditions", newConditions);
+    setIntervalRaws((prev) => ({
+      ...prev,
+      [newIndex]: newCondition.intervalValues.join(", "),
+    }));
+    setExpandedCondition(newIndex);
+  };
+
+  const removeCondition = (index: number) => {
+    if (localSettings.conditions.length <= 1) {
+      alert("É necessário ter pelo menos uma condição.");
+      return;
+    }
+    if (!confirm(`Remover "${localSettings.conditions[index].label}"?`)) return;
+
+    const newConditions = localSettings.conditions.filter(
+      (_, i) => i !== index,
+    );
+    updateField("conditions", newConditions);
+
+    // Update conditionOrder to remove references to deleted index and adjust indices
+    const newOrder = localSettings.conditionOrder
+      .filter((idx) => idx !== index)
+      .map((idx) => (idx > index ? idx - 1 : idx));
+    updateField("conditionOrder", newOrder.length > 0 ? newOrder : [0]);
+    setConditionOrderRaw(
+      (newOrder.length > 0 ? newOrder : [0]).join(", "),
+    );
+
+    // Rebuild interval raws
+    const newIntervalRaws: Record<number, string> = {};
+    newConditions.forEach((c, i) => {
+      newIntervalRaws[i] = c.intervalValues.join(", ");
+    });
+    setIntervalRaws(newIntervalRaws);
+
+    if (expandedCondition === index) {
+      setExpandedCondition(null);
+    } else if (expandedCondition !== null && expandedCondition > index) {
+      setExpandedCondition(expandedCondition - 1);
+    }
+  };
+
+  // Build the order preview string
+  const orderPreview = localSettings.conditionOrder
+    .map((idx) => {
+      const cond = localSettings.conditions[idx];
+      return cond ? cond.label : `?${idx}`;
+    })
+    .join(" → ");
 
   const TabButton = ({
     id,
@@ -135,7 +247,7 @@ const ConfigView: React.FC = () => {
         <TabButton id="images" label="Estímulos" icon={ImageIcon} />
         <TabButton id="instructions" label="Instruções" icon={FileText} />
         <TabButton id="parameters" label="Parâmetros" icon={Sliders} />
-        <TabButton id="questionnaire" label="Questionário" icon={HelpCircle} />
+        <TabButton id="conditions" label="Condições" icon={Layers} />
       </div>
 
       {/* Content */}
@@ -255,18 +367,6 @@ const ConfigView: React.FC = () => {
 
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                Valores de Intervalo (Atrasos - CSV)
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: 1, 2, 4, 8, 16"
-                value={intervalRaw}
-                onChange={(e) => handleIntervalChange(e.target.value)}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
                 Índices das Fotos no Questionário (CSV)
               </label>
               <input
@@ -280,62 +380,6 @@ const ConfigView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-4 bg-gray-900/50 p-4 rounded-xl border border-gray-800">
-              <input
-                type="checkbox"
-                id="aba-format"
-                checked={localSettings.abaFormat}
-                onChange={(e) => updateField("abaFormat", e.target.checked)}
-                className="w-6 h-6"
-              />
-              <label
-                htmlFor="aba-format"
-                className="cursor-pointer text-gray-300 font-bold"
-              >
-                Usar Formato ABA (3 Rounds)
-              </label>
-            </div>
-          </div>
-        )}
-
-        {activeTab === "questionnaire" && (
-          <div className="space-y-8 animate-fade-in">
-            <div className="grid grid-cols-2 gap-8">
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                  Rótulo Esquerdo (Mínimo)
-                </label>
-                <input
-                  type="text"
-                  value={localSettings.minChoice}
-                  onChange={(e) => updateField("minChoice", e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                  Rótulo Direito (Máximo)
-                </label>
-                <input
-                  type="text"
-                  value={localSettings.maxChoice}
-                  onChange={(e) => updateField("maxChoice", e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                Texto de Destaque (use {"{valor}"} para o atraso)
-              </label>
-              <input
-                type="text"
-                value={localSettings.questionHighlight}
-                onChange={(e) =>
-                  updateField("questionHighlight", e.target.value)
-                }
-              />
-            </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
                 Mensagem de Agradecimento Final
@@ -346,6 +390,234 @@ const ConfigView: React.FC = () => {
                 onChange={(e) => updateField("thanksMessage", e.target.value)}
               />
             </div>
+          </div>
+        )}
+
+        {activeTab === "conditions" && (
+          <div className="space-y-8 animate-fade-in">
+            {/* Condition Order */}
+            <div className="bg-gray-900/50 p-6 rounded-2xl border border-gray-800">
+              <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                Ordem de Execução das Condições (CSV de índices)
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: 0, 1, 2 ou 0, 1, 0 para ABA"
+                value={conditionOrderRaw}
+                onChange={(e) => handleConditionOrderChange(e.target.value)}
+              />
+              <div className="mt-3 flex items-center gap-2 flex-wrap">
+                <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">
+                  Sequência:
+                </span>
+                {localSettings.conditionOrder.map((idx, i) => {
+                  const cond = localSettings.conditions[idx];
+                  return (
+                    <React.Fragment key={i}>
+                      {i > 0 && (
+                        <ArrowRight
+                          size={12}
+                          className="text-gray-600 flex-shrink-0"
+                        />
+                      )}
+                      <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                          cond
+                            ? "bg-primary/10 text-primary border border-primary/30"
+                            : "bg-danger/10 text-danger border border-danger/30"
+                        }`}
+                      >
+                        {cond ? cond.label : `Inválido (${idx})`}
+                      </span>
+                    </React.Fragment>
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-xs text-gray-500 italic">
+                Use os índices das condições abaixo (começando em 0). Ex:
+                &quot;0, 1, 0&quot; para um delineamento ABA.
+              </p>
+            </div>
+
+            {/* Condition Cards */}
+            <div className="space-y-4">
+              {localSettings.conditions.map((condition, index) => (
+                <div
+                  key={condition.id}
+                  className="bg-gray-900/30 border border-gray-700/50 rounded-2xl overflow-hidden transition-all"
+                >
+                  {/* Condition Header */}
+                  <div
+                    className="flex items-center justify-between p-5 cursor-pointer hover:bg-gray-800/30 transition-colors"
+                    onClick={() =>
+                      setExpandedCondition(
+                        expandedCondition === index ? null : index,
+                      )
+                    }
+                  >
+                    <div className="flex items-center gap-4">
+                      <span className="w-8 h-8 flex items-center justify-center bg-primary/10 text-primary rounded-lg text-sm font-black">
+                        {index}
+                      </span>
+                      <div>
+                        <h4 className="font-bold text-white text-lg">
+                          {condition.label}
+                        </h4>
+                        <p className="text-xs text-gray-500">
+                          {condition.intervalValues.length} atrasos ·{" "}
+                          {condition.intervalValues.join(", ")}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeCondition(index);
+                        }}
+                        className="p-2 text-gray-500 hover:text-danger hover:bg-danger/10 rounded-lg transition-colors"
+                        title="Remover condição"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                      {expandedCondition === index ? (
+                        <ChevronUp size={20} className="text-gray-400" />
+                      ) : (
+                        <ChevronDown size={20} className="text-gray-400" />
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Condition Body */}
+                  {expandedCondition === index && (
+                    <div className="p-6 pt-2 border-t border-gray-800 space-y-6 animate-fade-in">
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                            Rótulo da Condição
+                          </label>
+                          <input
+                            type="text"
+                            value={condition.label}
+                            onChange={(e) =>
+                              updateCondition(index, "label", e.target.value)
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                            ID Interno
+                          </label>
+                          <input
+                            type="text"
+                            value={condition.id}
+                            onChange={(e) =>
+                              updateCondition(index, "id", e.target.value)
+                            }
+                            className="text-gray-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                          Instrução da Condição
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={condition.instruction}
+                          onChange={(e) =>
+                            updateCondition(
+                              index,
+                              "instruction",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                          Texto de Destaque (use {"{valor}"} para o atraso)
+                        </label>
+                        <input
+                          type="text"
+                          value={condition.questionHighlight}
+                          onChange={(e) =>
+                            updateCondition(
+                              index,
+                              "questionHighlight",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-6">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                            Rótulo Esquerdo (Mínimo)
+                          </label>
+                          <input
+                            type="text"
+                            value={condition.minChoice}
+                            onChange={(e) =>
+                              updateCondition(
+                                index,
+                                "minChoice",
+                                e.target.value,
+                              )
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                            Rótulo Direito (Máximo)
+                          </label>
+                          <input
+                            type="text"
+                            value={condition.maxChoice}
+                            onChange={(e) =>
+                              updateCondition(
+                                index,
+                                "maxChoice",
+                                e.target.value,
+                              )
+                            }
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                          Valores de Atraso (CSV)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Ex: 1, 5, 12, 36"
+                          value={intervalRaws[index] ?? ""}
+                          onChange={(e) =>
+                            handleConditionIntervalChange(
+                              index,
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Add Condition Button */}
+            <button
+              onClick={addCondition}
+              className="btn btn-secondary w-full py-4 flex gap-3 border-2 border-dashed border-gray-700 hover:border-primary/50 hover:text-primary"
+            >
+              <Plus size={20} />
+              Adicionar Nova Condição
+            </button>
           </div>
         )}
       </div>

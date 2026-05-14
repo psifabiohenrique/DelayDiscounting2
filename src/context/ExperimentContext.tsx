@@ -49,8 +49,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
       photoRanking: [],
       responses: [],
     },
-    currentRound: 1,
-    isSecondQuestionary: false,
+    currentConditionIndex: 0,
   });
 
   // Load from localStorage on mount
@@ -58,9 +57,18 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
     const savedSettings = localStorage.getItem("dd2_settings");
     if (savedSettings) {
       try {
-        setSettings(JSON.parse(savedSettings));
+        const parsed = JSON.parse(savedSettings);
+        // Check if it's the new format (has 'conditions' array)
+        if (parsed.conditions && Array.isArray(parsed.conditions)) {
+          setSettings(parsed);
+        } else {
+          // Old format detected — clear and use defaults
+          localStorage.removeItem("dd2_settings");
+          console.warn("Old settings format detected. Reset to defaults.");
+        }
       } catch (e) {
         console.error("Failed to parse saved settings", e);
+        localStorage.removeItem("dd2_settings");
       }
     }
   }, []);
@@ -112,7 +120,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
   };
 
   const nextStep = useCallback(() => {
-    const { currentScreen, currentRound } = state;
+    const { currentScreen, currentConditionIndex } = state;
 
     switch (currentScreen) {
       case "HOME":
@@ -134,40 +142,19 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         navigateTo("RATE_PHOTOS");
         break;
       case "RATE_PHOTOS":
-        navigateTo("INSTRUCTION"); // Now it should show Questionary instructions
+        navigateTo("INSTRUCTION"); // Now it should show Questionnaire instructions
         break;
       case "QUESTIONNAIRE":
-        // Check if there are more photos to ask in the current round
-        const photosInQuestionnaire = settings.photosToQuestionary.length;
-        const currentResponsesInRound = state.participant.responses.filter(
-          (r) => r.condition === (state.isSecondQuestionary ? "B" : "A"),
-        ).length;
-
-        if (currentResponsesInRound < photosInQuestionnaire) {
-          // Stay in Questionnaire, but logic inside component handles next photo
+        // Check if there are more conditions to run
+        if (currentConditionIndex < settings.conditionOrder.length - 1) {
+          // Advance to next condition
+          setState((prev) => ({
+            ...prev,
+            currentConditionIndex: prev.currentConditionIndex + 1,
+            currentScreen: "INSTRUCTION",
+          }));
         } else {
-          // Check if we need a second round (B condition)
-          if (!state.isSecondQuestionary && settings.checkRepeatQuestionary) {
-            setState((prev) => ({
-              ...prev,
-              currentRound: 2,
-              isSecondQuestionary: true,
-              currentScreen: "INSTRUCTION",
-            }));
-          } else if (
-            state.isSecondQuestionary &&
-            settings.abaFormat &&
-            state.currentRound === 2
-          ) {
-            setState((prev) => ({
-              ...prev,
-              currentRound: 3,
-              isSecondQuestionary: false,
-              currentScreen: "INSTRUCTION",
-            }));
-          } else {
-            navigateTo("THANKS");
-          }
+          navigateTo("THANKS");
         }
         break;
       default:
@@ -185,8 +172,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         photoRanking: [],
         responses: [],
       },
-      currentRound: 1,
-      isSecondQuestionary: false,
+      currentConditionIndex: 0,
     });
   };
 

@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState } from "react";
 import { useExperiment } from "@/context/ExperimentContext";
-import { ChoiceResponse, ImageAsset } from "@/types";
+import { ChoiceResponse } from "@/types";
 import { TimerButton } from "../common/TimerButton";
-import { ArrowLeft, ArrowRight, CheckCircle2 } from "lucide-react";
 
 const QuestionnaireView: React.FC = () => {
   const { settings, state, addResponse, nextStep } = useExperiment();
@@ -17,42 +16,36 @@ const QuestionnaireView: React.FC = () => {
     [],
   );
 
-  // Get current session data
-  const currentCondition = state.isSecondQuestionary ? "B" : "A";
+  // Get current condition from the dynamic conditionOrder
+  const conditionIdx = settings.conditionOrder[state.currentConditionIndex];
+  const currentCondition = settings.conditions[conditionIdx];
+
   const targetPhotoIndices = settings.photosToQuestionary;
   const currentPhotoIndex = targetPhotoIndices[photoIndexInList];
   const currentPhoto = state.participant.photoRanking[currentPhotoIndex];
-  const currentDelay = settings.intervalValues[delayIndex];
+  const currentDelay = currentCondition.intervalValues[delayIndex];
 
-  // Instructions and highlights
-  const highlightTemplate = state.isSecondQuestionary
-    ? settings.secondQuestionaryHighlight
-    : settings.questionHighlight;
-
-  const formattedHighlight = highlightTemplate.replace(
+  // Labels from the current condition
+  const formattedHighlight = currentCondition.questionHighlight.replace(
     "{valor}",
     currentDelay.toString(),
   );
-
-  const minLabel = state.isSecondQuestionary
-    ? settings.secondMinChoice
-    : settings.minChoice;
-  const maxLabel = state.isSecondQuestionary
-    ? settings.secondMaxChoice
-    : settings.maxChoice;
+  const minLabel = currentCondition.minChoice;
+  const maxLabel = currentCondition.maxChoice;
 
   const handleNext = () => {
     const updatedResponses = [...currentPhotoResponses, currentProbability];
 
     // If it was the last delay for this photo
-    if (delayIndex === settings.intervalValues.length - 1) {
+    if (delayIndex === currentCondition.intervalValues.length - 1) {
       // Save full photo response
       const response: ChoiceResponse = {
-        condition: currentCondition,
+        conditionId: currentCondition.id,
+        conditionLabel: currentCondition.label,
         photoId: currentPhoto.id,
         photoName: currentPhoto.name,
         rankingPosition: currentPhotoIndex + 1,
-        delays: [...settings.intervalValues],
+        delays: [...currentCondition.intervalValues],
         responses: updatedResponses,
       };
 
@@ -60,7 +53,7 @@ const QuestionnaireView: React.FC = () => {
 
       // If it was the last photo in the list
       if (photoIndexInList === targetPhotoIndices.length - 1) {
-        nextStep(); // Triggers transition to next round or Thanks
+        nextStep(); // Triggers transition to next condition or Thanks
       } else {
         // Move to next photo
         setPhotoIndexInList((prev) => prev + 1);
@@ -77,10 +70,14 @@ const QuestionnaireView: React.FC = () => {
   };
 
   const progressTotal =
-    targetPhotoIndices.length * settings.intervalValues.length;
+    targetPhotoIndices.length * currentCondition.intervalValues.length;
   const progressCurrent =
-    photoIndexInList * settings.intervalValues.length + delayIndex + 1;
+    photoIndexInList * currentCondition.intervalValues.length + delayIndex + 1;
   const progressPercentage = (progressCurrent / progressTotal) * 100;
+
+  // Overall progress across all conditions
+  const totalConditions = settings.conditionOrder.length;
+  const overallProgress = state.currentConditionIndex + 1;
 
   return (
     <div className="premium-card w-full max-w-4xl animate-fade-in shadow-2xl overflow-hidden">
@@ -92,7 +89,19 @@ const QuestionnaireView: React.FC = () => {
         />
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8 mt-4">
+      {/* Condition badge */}
+      <div className="flex items-center justify-between mt-2 mb-4">
+        <div className="flex items-center gap-2">
+          <span className="px-3 py-1 bg-primary/10 border border-primary/30 rounded-full text-xs font-bold text-primary uppercase tracking-widest">
+            {currentCondition.label}
+          </span>
+          <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold">
+            ({overallProgress}/{totalConditions})
+          </span>
+        </div>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-8">
         {/* Photo Display */}
         <div className="md:w-1/3 space-y-4">
           <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-primary/20 shadow-inner bg-gray-900 flex items-center justify-center">
@@ -127,9 +136,9 @@ const QuestionnaireView: React.FC = () => {
 
             <div className="bg-gray-900/40 p-6 rounded-2xl border border-gray-700/50 mb-8 min-h-[140px]">
               <p className="text-gray-300 text-lg leading-relaxed italic">
-                "Qual a probabilidade de você escolher esperar pelo reforçador
+                &quot;Qual a probabilidade de você escolher esperar pelo reforçador
                 acima se ele demorar {currentDelay}{" "}
-                {currentDelay === 1 ? "unidade" : "unidades"}?"
+                {currentDelay === 1 ? "unidade" : "unidades"}?&quot;
               </p>
             </div>
 
@@ -182,7 +191,7 @@ const QuestionnaireView: React.FC = () => {
               seconds={settings.buttonCanPressTime}
               label={
                 photoIndexInList === targetPhotoIndices.length - 1 &&
-                delayIndex === settings.intervalValues.length - 1
+                delayIndex === currentCondition.intervalValues.length - 1
                   ? "Finalizar"
                   : "Próximo"
               }

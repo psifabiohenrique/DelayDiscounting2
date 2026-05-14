@@ -11,6 +11,7 @@ const InstructionView: React.FC = () => {
     // Determine which instruction to show based on state
     if (state.participant.id === "") return ""; // Should not happen
 
+    // Before photos have been selected/ranked, show first instruction
     if (
       state.participant.responses.length === 0 &&
       state.participant.selectedPhotos.length === 0
@@ -18,11 +19,17 @@ const InstructionView: React.FC = () => {
       return settings.firstInstruction;
     }
 
-    if (state.isSecondQuestionary) {
-      return settings.secondQuestionaryInstruction;
+    // Once photos are ranked, show the instruction for the current condition
+    if (state.participant.photoRanking.length > 0) {
+      const conditionIdx =
+        settings.conditionOrder[state.currentConditionIndex];
+      const condition = settings.conditions[conditionIdx];
+      if (condition) {
+        return condition.instruction;
+      }
     }
 
-    return settings.questionaryInstruction;
+    return settings.firstInstruction;
   };
 
   const instructionText = getInstruction();

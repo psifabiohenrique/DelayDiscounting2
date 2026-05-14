@@ -4,6 +4,16 @@ export interface ImageAsset {
   name: string;
 }
 
+export interface ExperimentCondition {
+  id: string;
+  label: string;              // ex: "Custo R$5", "Condição B"
+  instruction: string;        // instrução exibida antes dessa condição
+  questionHighlight: string;  // template com {valor} para o delay
+  minChoice: string;          // rótulo esquerdo do slider
+  maxChoice: string;          // rótulo direito do slider
+  intervalValues: number[];   // atrasos específicos dessa condição
+}
+
 export interface ExperimentSettings {
   firstInstruction: string;
   buttonCanPressTime: number;
@@ -18,22 +28,12 @@ export interface ExperimentSettings {
   ratePhotosInstruction: string;
 
   // Questionnaire
-  questionaryInstruction: string;
-  questionHighlight: string;
-  minChoice: string;
-  maxChoice: string;
   choiceQuestionaryInstruction: string;
   photosToQuestionary: number[]; // Indices of photos in the final ranking
-  intervalValues: number[];
-  abaFormat: boolean;
 
-  // Second Questionnaire (B condition)
-  checkRepeatQuestionary: boolean;
-  secondQuestionaryInstruction: string;
-  choiceSecondQuestionaryInstruction: string;
-  secondQuestionaryHighlight: string;
-  secondMinChoice: string;
-  secondMaxChoice: string;
+  // Dynamic conditions (factorial design)
+  conditions: ExperimentCondition[];
+  conditionOrder: number[]; // ex: [0, 1, 2] or [0, 1, 0] for ABA
 
   thanksMessage: string;
 
@@ -42,7 +42,8 @@ export interface ExperimentSettings {
 }
 
 export interface ChoiceResponse {
-  condition: "A" | "B";
+  conditionId: string;
+  conditionLabel: string;
   photoName: string;
   photoId: string;
   rankingPosition: number;
@@ -70,6 +71,5 @@ export type ScreenName =
 export interface ExperimentState {
   currentScreen: ScreenName;
   participant: ParticipantData;
-  currentRound: number; // 1, 2, or 3 (for ABA)
-  isSecondQuestionary: boolean; // condition B
+  currentConditionIndex: number; // index into conditionOrder array
 }

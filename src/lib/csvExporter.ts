@@ -3,13 +3,14 @@ import { ParticipantData } from "../types";
 export const exportToCSV = (data: ParticipantData) => {
   if (data.responses.length === 0) return;
 
-  // Find max delays to align columns
+  // Find max delays across all conditions to align columns
   const allDelays = Array.from(new Set(data.responses.flatMap(r => r.delays))).sort((a, b) => a - b);
   
   const headers = [
     'participant_id',
     'age',
-    'condition',
+    'condition_id',
+    'condition_label',
     'photo_id',
     'photo_name',
     'ranking_position',
@@ -23,7 +24,8 @@ export const exportToCSV = (data: ParticipantData) => {
     return [
       data.id,
       data.age,
-      response.condition,
+      response.conditionId,
+      response.conditionLabel,
       response.photoId,
       response.photoName,
       response.rankingPosition,

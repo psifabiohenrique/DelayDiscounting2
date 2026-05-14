@@ -14,22 +14,31 @@ export const DEFAULT_SETTINGS: ExperimentSettings = {
   ratePhotosInstruction: "Instrução para ranquear as fotos",
   
   // Questionnaire
-  questionaryInstruction: "Instrução para o questionário",
-  questionHighlight: "Escolha para receber em {valor}",
-  minChoice: "Escolha mínima",
-  maxChoice: "Escolha máxima",
   choiceQuestionaryInstruction: "Instrução para completar o questionário",
   photosToQuestionary: [0, 4, 9],
-  intervalValues: [1, 2, 4, 8, 16],
-  abaFormat: false,
-  
-  // Second Questionnaire (B condition)
-  checkRepeatQuestionary: true,
-  secondQuestionaryInstruction: "Instrução para o segundo questionário",
-  choiceSecondQuestionaryInstruction: "Instrução para completar o segundo questionário",
-  secondQuestionaryHighlight: "Escolha para receber em {valor}",
-  secondMinChoice: "Escolha mínima",
-  secondMaxChoice: "Escolha máxima",
+
+  // Dynamic conditions (factorial design)
+  conditions: [
+    {
+      id: "cond-a",
+      label: "Condição A",
+      instruction: "Instrução para o questionário da Condição A",
+      questionHighlight: "Escolha para receber em {valor}",
+      minChoice: "Escolha mínima",
+      maxChoice: "Escolha máxima",
+      intervalValues: [1, 2, 4, 8, 16],
+    },
+    {
+      id: "cond-b",
+      label: "Condição B",
+      instruction: "Instrução para o questionário da Condição B",
+      questionHighlight: "Escolha para receber em {valor}",
+      minChoice: "Escolha mínima",
+      maxChoice: "Escolha máxima",
+      intervalValues: [1, 2, 4, 8, 16],
+    },
+  ],
+  conditionOrder: [0, 1],
   
   thanksMessage: "Obrigado por participar!",
   
