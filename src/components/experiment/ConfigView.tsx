@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useExperiment } from "@/context/ExperimentContext";
 import { ExperimentSettings, ExperimentCondition } from "@/types";
 import ImageManager from "./ImageManager";
@@ -99,6 +99,21 @@ const ConfigView: React.FC = () => {
       .filter((v) => !isNaN(v));
     updateField("conditionOrder", parsed);
   };
+
+  // Sync with context settings when they load (e.g. from localStorage)
+  useEffect(() => {
+    setLocalSettings({
+      ...settings,
+      conditions: settings.conditions.map((c) => ({ ...c })),
+    });
+    setPhotosRaw(settings.photosToQuestionary.join(", "));
+    setConditionOrderRaw(settings.conditionOrder.join(", "));
+    const map: Record<number, string> = {};
+    settings.conditions.forEach((c, i) => {
+      map[i] = c.intervalValues.join(", ");
+    });
+    setIntervalRaws(map);
+  }, [settings]);
 
   // --- Condition management ---
   const updateCondition = (
@@ -261,10 +276,11 @@ const ConfigView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  value={localSettings.buttonCanPressTime}
-                  onChange={(e) =>
-                    updateField("buttonCanPressTime", parseInt(e.target.value))
-                  }
+                  value={isNaN(localSettings.buttonCanPressTime) ? "" : localSettings.buttonCanPressTime}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    updateField("buttonCanPressTime", isNaN(val) ? 0 : val);
+                  }}
                   className="max-w-[200px]"
                 />
                 <p className="mt-2 text-xs text-gray-500 italic">
@@ -345,10 +361,11 @@ const ConfigView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  value={localSettings.totalPhotosNumber}
-                  onChange={(e) =>
-                    updateField("totalPhotosNumber", parseInt(e.target.value))
-                  }
+                  value={isNaN(localSettings.totalPhotosNumber) ? "" : localSettings.totalPhotosNumber}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    updateField("totalPhotosNumber", isNaN(val) ? 0 : val);
+                  }}
                 />
               </div>
               <div>
@@ -357,10 +374,11 @@ const ConfigView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  value={localSettings.selectPhotosNumber}
-                  onChange={(e) =>
-                    updateField("selectPhotosNumber", parseInt(e.target.value))
-                  }
+                  value={isNaN(localSettings.selectPhotosNumber) ? "" : localSettings.selectPhotosNumber}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value);
+                    updateField("selectPhotosNumber", isNaN(val) ? 0 : val);
+                  }}
                 />
               </div>
             </div>

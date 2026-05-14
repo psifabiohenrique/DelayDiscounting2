@@ -22,7 +22,16 @@ const QuestionnaireView: React.FC = () => {
 
   const targetPhotoIndices = settings.photosToQuestionary;
   const currentPhotoIndex = targetPhotoIndices[photoIndexInList];
-  const currentPhoto = state.participant.photoRanking[currentPhotoIndex];
+  const currentPhoto = state.participant.photoRanking?.[currentPhotoIndex];
+
+  if (!currentCondition || !currentPhoto) {
+    return (
+      <div className="premium-card w-full max-w-4xl flex items-center justify-center p-20 text-gray-400">
+        Carregando dados do experimento...
+      </div>
+    );
+  }
+
   const currentDelay = currentCondition.intervalValues[delayIndex];
 
   // Labels from the current condition
