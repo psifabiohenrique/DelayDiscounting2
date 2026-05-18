@@ -8,27 +8,13 @@ const InstructionView: React.FC = () => {
   const { settings, state, nextStep } = useExperiment();
 
   const getInstruction = () => {
-    // Determine which instruction to show based on state
-    if (state.participant.id === "") return ""; // Should not happen
-
-    // Before photos have been selected/ranked, show first instruction
-    if (
-      state.participant.responses.length === 0 &&
-      state.participant.selectedPhotos.length === 0
-    ) {
-      return settings.firstInstruction;
-    }
-
-    // Once photos are ranked (or if photos are disabled and we completed initial welcome), show the instruction for the current condition
-    if (state.participant.photoRanking.length > 0 || !settings.usePhotos) {
-      const conditionIdx =
-        settings.conditionOrder[state.currentConditionIndex];
+    if (state.currentScreen === "CONDITION_INSTRUCTION") {
+      const conditionIdx = settings.conditionOrder[state.currentConditionIndex];
       const condition = settings.conditions[conditionIdx];
       if (condition) {
-        return condition.instruction.replace(/{valor}/g, "[valor do atraso]");
+        return (condition.preConditionInstruction || "").replace(/{valor}/g, "[valor do atraso]");
       }
     }
-
     return settings.firstInstruction;
   };
 

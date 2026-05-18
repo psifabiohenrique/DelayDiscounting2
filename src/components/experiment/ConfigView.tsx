@@ -143,7 +143,8 @@ const ConfigView: React.FC = () => {
     const newCondition: ExperimentCondition = {
       id: `cond-${Date.now()}`,
       label: `Condição ${String.fromCharCode(65 + newIndex)}`,
-      instruction: "Instrução para esta condição",
+      preConditionInstruction: "Instrução exibida antes desta condição iniciar",
+      instruction: "Instrução para o questionário desta condição",
       questionHighlight: "Escolha para receber em {valor}",
       minChoice: "Escolha mínima",
       maxChoice: "Escolha máxima",
@@ -552,10 +553,27 @@ const ConfigView: React.FC = () => {
 
                       <div>
                         <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                          Instrução da Condição (Exibida no questionário — use {"{valor}"} para o atraso)
+                          Instrução Pré-Condição (Exibida na tela antes de iniciar a rodada)
                         </label>
                         <textarea
-                          rows={3}
+                          rows={2}
+                          value={condition.preConditionInstruction || ""}
+                          onChange={(e) =>
+                            updateCondition(
+                              index,
+                              "preConditionInstruction",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
+                          Texto da Pergunta (Exibido dentro do questionário — use {"{valor}"} para o atraso)
+                        </label>
+                        <textarea
+                          rows={2}
                           value={condition.instruction}
                           onChange={(e) =>
                             updateCondition(

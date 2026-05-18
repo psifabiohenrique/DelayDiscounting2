@@ -19,6 +19,7 @@ export default function ExperimentPage() {
       case "CONFIG":
         return <ConfigView />;
       case "INSTRUCTION":
+      case "CONDITION_INSTRUCTION":
         return <InstructionView />;
       case "SELECT_PHOTOS":
         return <PhotoSelectionView />;

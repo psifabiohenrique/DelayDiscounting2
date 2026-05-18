@@ -7,7 +7,8 @@ export interface ImageAsset {
 export interface ExperimentCondition {
   id: string;
   label: string;              // ex: "Custo R$5", "Condição B"
-  instruction: string;        // instrução exibida antes dessa condição
+  preConditionInstruction: string; // instrução exibida na tela ANTES de iniciar a condição
+  instruction: string;        // instrução exibida DENTRO do questionário
   questionHighlight: string;  // template com {valor} para o delay
   minChoice: string;          // rótulo esquerdo do slider
   maxChoice: string;          // rótulo direito do slider
@@ -63,6 +64,7 @@ export type ScreenName =
   | "HOME"
   | "CONFIG"
   | "INSTRUCTION"
+  | "CONDITION_INSTRUCTION"
   | "SELECT_PHOTOS"
   | "RATE_PHOTOS"
   | "QUESTIONNAIRE"

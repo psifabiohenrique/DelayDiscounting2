@@ -131,7 +131,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         break;
       case "INSTRUCTION":
         if (!settings.usePhotos) {
-          navigateTo("QUESTIONNAIRE");
+          navigateTo("CONDITION_INSTRUCTION");
         } else if (
           state.participant.selectedPhotos.length === 0 &&
           settings.checkPhotoSelection
@@ -140,14 +140,17 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         } else if (state.participant.photoRanking.length === 0) {
           navigateTo("RATE_PHOTOS");
         } else {
-          navigateTo("QUESTIONNAIRE");
+          navigateTo("CONDITION_INSTRUCTION");
         }
         break;
       case "SELECT_PHOTOS":
         navigateTo("RATE_PHOTOS");
         break;
       case "RATE_PHOTOS":
-        navigateTo("INSTRUCTION"); // Now it should show Questionnaire instructions
+        navigateTo("CONDITION_INSTRUCTION");
+        break;
+      case "CONDITION_INSTRUCTION":
+        navigateTo("QUESTIONNAIRE");
         break;
       case "QUESTIONNAIRE":
         // Check if there are more conditions to run
@@ -156,7 +159,7 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
           setState((prev) => ({
             ...prev,
             currentConditionIndex: prev.currentConditionIndex + 1,
-            currentScreen: "INSTRUCTION",
+            currentScreen: "CONDITION_INSTRUCTION",
           }));
         } else {
           navigateTo("THANKS");

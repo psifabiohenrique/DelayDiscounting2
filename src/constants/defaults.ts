@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: ExperimentSettings = {
     {
       id: "cond-a",
       label: "Condição A",
+      preConditionInstruction: "Instrução exibida antes da Condição A iniciar.",
       instruction: "Instrução para o questionário da Condição A",
       questionHighlight: "Escolha para receber em {valor}",
       minChoice: "Escolha mínima",
@@ -30,6 +31,7 @@ export const DEFAULT_SETTINGS: ExperimentSettings = {
     {
       id: "cond-b",
       label: "Condição B",
+      preConditionInstruction: "Instrução exibida antes da Condição B iniciar.",
       instruction: "Instrução para o questionário da Condição B",
       questionHighlight: "Escolha para receber em {valor}",
       minChoice: "Escolha mínima",
