@@ -60,6 +60,9 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         const parsed = JSON.parse(savedSettings);
         // Check if it's the new format (has 'conditions' array)
         if (parsed.conditions && Array.isArray(parsed.conditions)) {
+          if (parsed.usePhotos === undefined) {
+            parsed.usePhotos = true;
+          }
           setSettings(parsed);
         } else {
           // Old format detected — clear and use defaults

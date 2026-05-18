@@ -39,6 +39,10 @@ const QuestionnaireView: React.FC = () => {
     "{valor}",
     currentDelay.toString(),
   );
+  const formattedInstruction = currentCondition.instruction.replace(
+    /{valor}/g,
+    currentDelay.toString(),
+  );
   const minLabel = currentCondition.minChoice;
   const maxLabel = currentCondition.maxChoice;
 
@@ -150,11 +154,9 @@ const QuestionnaireView: React.FC = () => {
               </h2>
             </div>
 
-            <div className="bg-gray-900/40 p-6 rounded-2xl border border-gray-700/50 mb-8 min-h-[140px]">
-              <p className="text-gray-300 text-lg leading-relaxed italic">
-                &quot;Qual a probabilidade de você escolher esperar pelo reforçador
-                acima se ele demorar {currentDelay}{" "}
-                {currentDelay === 1 ? "unidade" : "unidades"}?&quot;
+            <div className="bg-gray-900/40 p-6 rounded-2xl border border-gray-700/50 mb-8 min-h-[140px] flex items-center justify-center">
+              <p className="text-gray-300 text-xl leading-relaxed italic text-center font-medium">
+                &quot;{formattedInstruction}&quot;
               </p>
             </div>
 

@@ -19,13 +19,13 @@ const InstructionView: React.FC = () => {
       return settings.firstInstruction;
     }
 
-    // Once photos are ranked, show the instruction for the current condition
-    if (state.participant.photoRanking.length > 0) {
+    // Once photos are ranked (or if photos are disabled and we completed initial welcome), show the instruction for the current condition
+    if (state.participant.photoRanking.length > 0 || !settings.usePhotos) {
       const conditionIdx =
         settings.conditionOrder[state.currentConditionIndex];
       const condition = settings.conditions[conditionIdx];
       if (condition) {
-        return condition.instruction;
+        return condition.instruction.replace(/{valor}/g, "[valor do atraso]");
       }
     }
 

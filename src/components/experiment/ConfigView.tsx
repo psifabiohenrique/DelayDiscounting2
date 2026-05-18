@@ -274,7 +274,7 @@ const ConfigView: React.FC = () => {
                 <input
                   type="checkbox"
                   id="usePhotosToggle"
-                  checked={localSettings.usePhotos}
+                  checked={localSettings.usePhotos ?? true}
                   onChange={(e) => updateField("usePhotos", e.target.checked)}
                   className="w-5 h-5 accent-primary rounded border-gray-700 bg-gray-900 focus:ring-primary focus:ring-2 cursor-pointer"
                 />
@@ -552,7 +552,7 @@ const ConfigView: React.FC = () => {
 
                       <div>
                         <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
-                          Instrução da Condição
+                          Instrução da Condição (Exibida no questionário — use {"{valor}"} para o atraso)
                         </label>
                         <textarea
                           rows={3}
