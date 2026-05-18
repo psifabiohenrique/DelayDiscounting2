@@ -26,7 +26,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
-      <body className={`${inter.variable} ${outfit.variable} antialiased`}>
+      <body suppressHydrationWarning className={`${inter.variable} ${outfit.variable} antialiased`}>
         <ExperimentProvider>
           <main className="min-h-screen">{children}</main>
         </ExperimentProvider>

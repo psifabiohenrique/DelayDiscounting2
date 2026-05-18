@@ -29,7 +29,6 @@ export interface ExperimentSettings {
   ratePhotosInstruction: string;
 
   // Questionnaire
-  choiceQuestionaryInstruction: string;
   photosToQuestionary: number[]; // Indices of photos in the final ranking
 
   // Dynamic conditions (factorial design)

@@ -14,7 +14,6 @@ export const DEFAULT_SETTINGS: ExperimentSettings = {
   ratePhotosInstruction: "Instrução para ranquear as fotos",
   
   // Questionnaire
-  choiceQuestionaryInstruction: "Instrução para completar o questionário",
   photosToQuestionary: [0, 4, 9],
 
   // Dynamic conditions (factorial design)
