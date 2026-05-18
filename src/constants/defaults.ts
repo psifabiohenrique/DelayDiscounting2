@@ -3,8 +3,8 @@ import { ExperimentSettings } from "../types";
 export const DEFAULT_SETTINGS: ExperimentSettings = {
   firstInstruction: "Bem-vindo ao experimento de desconto de atraso",
   buttonCanPressTime: 3,
-  
   // Photo Selection
+  usePhotos: true,
   checkPhotoSelection: true,
   selectPhotosInstruction: "Instrução para selecionar fotos",
   totalPhotosNumber: 20,

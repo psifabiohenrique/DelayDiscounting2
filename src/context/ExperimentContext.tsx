@@ -127,7 +127,9 @@ export const ExperimentProvider: React.FC<{ children: React.ReactNode }> = ({
         navigateTo("INSTRUCTION");
         break;
       case "INSTRUCTION":
-        if (
+        if (!settings.usePhotos) {
+          navigateTo("QUESTIONNAIRE");
+        } else if (
           state.participant.selectedPhotos.length === 0 &&
           settings.checkPhotoSelection
         ) {

@@ -6,14 +6,14 @@ export const exportToCSV = (data: ParticipantData) => {
   // Find max delays across all conditions to align columns
   const allDelays = Array.from(new Set(data.responses.flatMap(r => r.delays))).sort((a, b) => a - b);
   
+  const hasPhotos = data.responses.some(r => r.photoId !== undefined);
+  
   const headers = [
     'participant_id',
     'age',
     'condition_id',
     'condition_label',
-    'photo_id',
-    'photo_name',
-    'ranking_position',
+    ...(hasPhotos ? ['photo_id', 'photo_name', 'ranking_position'] : []),
     ...allDelays.map(delay => `response_${delay}`)
   ];
 
@@ -26,9 +26,7 @@ export const exportToCSV = (data: ParticipantData) => {
       data.age,
       response.conditionId,
       response.conditionLabel,
-      response.photoId,
-      response.photoName,
-      response.rankingPosition,
+      ...(hasPhotos ? [response.photoId ?? '', response.photoName ?? '', response.rankingPosition ?? ''] : []),
       ...allDelays.map(delay => responseMap.get(delay) ?? '')
     ];
   });

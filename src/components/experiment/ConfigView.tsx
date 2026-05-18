@@ -270,6 +270,19 @@ const ConfigView: React.FC = () => {
         {activeTab === "general" && (
           <div className="space-y-8 animate-fade-in max-w-2xl">
             <div className="grid grid-cols-1 gap-6">
+              <div className="flex items-center gap-3 bg-gray-900/40 p-4 rounded-xl border border-gray-800">
+                <input
+                  type="checkbox"
+                  id="usePhotosToggle"
+                  checked={localSettings.usePhotos}
+                  onChange={(e) => updateField("usePhotos", e.target.checked)}
+                  className="w-5 h-5 accent-primary rounded border-gray-700 bg-gray-900 focus:ring-primary focus:ring-2 cursor-pointer"
+                />
+                <label htmlFor="usePhotosToggle" className="text-sm font-medium text-white cursor-pointer select-none">
+                  Utilizar Fotos no Experimento
+                </label>
+              </div>
+              
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-2 uppercase tracking-widest text-[10px]">
                   Tempo de Espera dos Botões (Segundos)

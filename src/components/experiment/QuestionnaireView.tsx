@@ -22,9 +22,9 @@ const QuestionnaireView: React.FC = () => {
 
   const targetPhotoIndices = settings.photosToQuestionary;
   const currentPhotoIndex = targetPhotoIndices[photoIndexInList];
-  const currentPhoto = state.participant.photoRanking?.[currentPhotoIndex];
+  const currentPhoto = settings.usePhotos ? state.participant.photoRanking?.[currentPhotoIndex] : null;
 
-  if (!currentCondition || !currentPhoto) {
+  if (!currentCondition || (settings.usePhotos && !currentPhoto)) {
     return (
       <div className="premium-card w-full max-w-4xl flex items-center justify-center p-20 text-gray-400">
         Carregando dados do experimento...
@@ -51,17 +51,20 @@ const QuestionnaireView: React.FC = () => {
       const response: ChoiceResponse = {
         conditionId: currentCondition.id,
         conditionLabel: currentCondition.label,
-        photoId: currentPhoto.id,
-        photoName: currentPhoto.name,
-        rankingPosition: currentPhotoIndex + 1,
         delays: [...currentCondition.intervalValues],
         responses: updatedResponses,
       };
 
+      if (settings.usePhotos && currentPhoto) {
+        response.photoId = currentPhoto.id;
+        response.photoName = currentPhoto.name;
+        response.rankingPosition = currentPhotoIndex + 1;
+      }
+
       addResponse(response);
 
-      // If it was the last photo in the list
-      if (photoIndexInList === targetPhotoIndices.length - 1) {
+      // If it was the last photo in the list, or we are not using photos
+      if (!settings.usePhotos || photoIndexInList === targetPhotoIndices.length - 1) {
         nextStep(); // Triggers transition to next condition or Thanks
       } else {
         // Move to next photo
@@ -78,10 +81,12 @@ const QuestionnaireView: React.FC = () => {
     }
   };
 
-  const progressTotal =
-    targetPhotoIndices.length * currentCondition.intervalValues.length;
-  const progressCurrent =
-    photoIndexInList * currentCondition.intervalValues.length + delayIndex + 1;
+  const progressTotal = settings.usePhotos
+    ? targetPhotoIndices.length * currentCondition.intervalValues.length
+    : currentCondition.intervalValues.length;
+  const progressCurrent = settings.usePhotos
+    ? photoIndexInList * currentCondition.intervalValues.length + delayIndex + 1
+    : delayIndex + 1;
   const progressPercentage = (progressCurrent / progressTotal) * 100;
 
   // Overall progress across all conditions
@@ -111,31 +116,33 @@ const QuestionnaireView: React.FC = () => {
       </div>
 
       <div className="flex flex-col md:flex-row gap-8">
-        {/* Photo Display */}
-        <div className="md:w-1/3 space-y-4">
-          <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-primary/20 shadow-inner bg-gray-900 flex items-center justify-center">
-            {currentPhoto ? (
-              <img
-                src={currentPhoto.src}
-                alt={currentPhoto.name}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <p className="text-gray-600 italic">Sem imagem</p>
-            )}
+        {/* Photo Display (conditionally rendered) */}
+        {settings.usePhotos && (
+          <div className="md:w-1/3 space-y-4">
+            <div className="aspect-[4/3] rounded-2xl overflow-hidden border-2 border-primary/20 shadow-inner bg-gray-900 flex items-center justify-center">
+              {currentPhoto ? (
+                <img
+                  src={currentPhoto.src}
+                  alt={currentPhoto.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <p className="text-gray-600 italic">Sem imagem</p>
+              )}
+            </div>
+            <div className="flex justify-between text-xs font-medium text-gray-500 px-1">
+              <span>
+                Progresso: {progressCurrent}/{progressTotal}
+              </span>
+              <span>
+                Foto: {photoIndexInList + 1}/{targetPhotoIndices.length}
+              </span>
+            </div>
           </div>
-          <div className="flex justify-between text-xs font-medium text-gray-500 px-1">
-            <span>
-              Progresso: {progressCurrent}/{progressTotal}
-            </span>
-            <span>
-              Foto: {photoIndexInList + 1}/{targetPhotoIndices.length}
-            </span>
-          </div>
-        </div>
+        )}
 
         {/* Interaction Area */}
-        <div className="md:w-2/3 flex flex-col justify-between">
+        <div className={`${settings.usePhotos ? 'md:w-2/3' : 'w-full max-w-2xl mx-auto'} flex flex-col justify-between`}>
           <div>
             <div className="flex items-center gap-3 mb-6">
               <h2 className="text-2xl font-bold text-white leading-tight">
@@ -199,7 +206,7 @@ const QuestionnaireView: React.FC = () => {
               onClick={handleNext}
               seconds={settings.buttonCanPressTime}
               label={
-                photoIndexInList === targetPhotoIndices.length - 1 &&
+                (!settings.usePhotos || photoIndexInList === targetPhotoIndices.length - 1) &&
                 delayIndex === currentCondition.intervalValues.length - 1
                   ? "Finalizar"
                   : "Próximo"

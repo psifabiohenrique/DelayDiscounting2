@@ -19,6 +19,7 @@ export interface ExperimentSettings {
   buttonCanPressTime: number;
 
   // Photo Selection
+  usePhotos: boolean;
   checkPhotoSelection: boolean;
   selectPhotosInstruction: string;
   totalPhotosNumber: number;
@@ -44,9 +45,9 @@ export interface ExperimentSettings {
 export interface ChoiceResponse {
   conditionId: string;
   conditionLabel: string;
-  photoName: string;
-  photoId: string;
-  rankingPosition: number;
+  photoName?: string;
+  photoId?: string;
+  rankingPosition?: number;
   delays: number[];
   responses: number[]; // Probabilities (0-100)
 }
