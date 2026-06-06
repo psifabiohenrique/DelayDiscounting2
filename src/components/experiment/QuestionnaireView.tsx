@@ -48,15 +48,25 @@ const QuestionnaireView: React.FC = () => {
 
   const handleNext = () => {
     const updatedResponses = [...currentPhotoResponses, currentProbability];
+    const isZeroChoice = currentProbability === 0;
 
-    // If it was the last delay for this photo
-    if (delayIndex === currentCondition.intervalValues.length - 1) {
+    // If it was the last delay for this photo OR the participant chose 0
+    if (delayIndex === currentCondition.intervalValues.length - 1 || isZeroChoice) {
+      // Pad remaining delays with 0 if exited early
+      const finalResponses = [...updatedResponses];
+      if (isZeroChoice) {
+        const remaining = currentCondition.intervalValues.length - finalResponses.length;
+        for (let i = 0; i < remaining; i++) {
+          finalResponses.push(0);
+        }
+      }
+
       // Save full photo response
       const response: ChoiceResponse = {
         conditionId: currentCondition.id,
         conditionLabel: currentCondition.label,
         delays: [...currentCondition.intervalValues],
-        responses: updatedResponses,
+        responses: finalResponses,
       };
 
       if (settings.usePhotos && currentPhoto) {
